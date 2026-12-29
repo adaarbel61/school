@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>סימולציה לשיפור מתמיד</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Heebo', sans-serif; }
+
+    @keyframes twistPulse {
+      0% { transform: scale(0.99); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { transform: scale(1.005); box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+    .twist-highlight {
+      animation: twistPulse 1.1s ease-out 2;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 py-6 space-y-5">
+    <!-- כותרת עליונה (ללא שורת משנה) -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bg-slate-900 text-white px-3 py-1 rounded-full mb-2">
+          ארגון מסתגל · מנהלי בתי ספר שנה ב׳
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">סימולציה לשיפור מתמיד</h1>
+      </div>
+    </header>
+
+    <!-- סרגל בחירת חדר, סיפור מקרה והחלטה על השינוי -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- בחירת חדר 1-8 -->
+        <div class="lg:col-span-4 space-y-1.5">
+          <label class="block text-xs font-bold text-slate-600">בחירת חדר זום (1–8)</label>
+          <div id="roomButtons" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <!-- 2 סיפורי מקרה לבחירה + השינוי הבית-ספרי להטמעה -->
+        <div class="lg:col-span-8 space-y-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-slate-700">בחרו את סיפור המקרה של החדר (2 אפשרויות לבחירה)</span>
+              <span id="roomCaseHint" class="text-[11px] text-slate-500"></span>
+            </div>
+            <div id="caseChoices" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="chosenChangeInput" class="block text-sm font-bold text-slate-700">
+              השינוי הבית-ספרי להטמעה (החלטת הקבוצה בעקבות הסיפור)
+            </label>
+            <input id="chosenChangeInput" type="text" placeholder="לאחר שקראתם את הסיפור, כתבו מהו השינוי שבחרתם להטמיע..."
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          </div>
+        </div>
+      </div>
+
+      <!-- מחוון 4 שלבים ופעולות -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap" id="roundStepper"></div>
+        <div class="flex items-center gap-2">
+          <button id="copySummaryBtn" type="button"
+            class="text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 transition cursor-pointer">
+            העתק סיכום למליאה
+          </button>
+          <button id="resetRoomBtn" type="button"
+            class="text-xs font-bold px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 transition cursor-pointer">
+            אפס חדר
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 כרטיסי דמויות עם מד הסכמה חיובי (0-100) או סימון ללא מעורבות -->
+    <section id="charactersGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
+
+    <!-- באנר אירוע מתפרץ — ממוקם במפורש בין הדמויות לבין מהלך/פעולה -->
+    <div id="twistBanner" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 text-amber-950 shadow-md">
+      <div class="flex items-start gap-3">
+        <span class="text-2xl leading-none mt-0.5">⚡</span>
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-extrabold uppercase bg-amber-500 text-white px-2.5 py-0.5 rounded-full">אירוע מתפרץ</span>
+            <div id="twistTitle" class="font-extrabold text-sm sm:text-base"></div>
+          </div>
+          <p id="twistText" class="text-sm leading-relaxed"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- אזור מהלך/פעולה ויומן שלבים -->
+    <section id="actionSection" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-base font-extrabold text-slate-900">מהלך/פעולה</h2>
+          <span id="roundCounterLabel" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"></span>
+        </div>
+
+        <p class="text-xs text-slate-600 leading-relaxed">
+          כלל ברזל: <strong>אסור לחזור על מהלך/פעולה שכבר הושמע</strong> (חזרה מפחיתה את מד ההסכמה של המעגלים הפעילים ב־10 נקודות). מד ההסכמה מגיב לתוכן בפועל ומתעלם ממעגלים שסומנו כ„ללא מעורבות”. יעד להצלחה: מד הסכמה 60 ומעלה.
+        </p>
+
+        <textarea id="argumentInput" rows="4" placeholder="נסחו את המהלך או הפעולה של הקבוצה לשלב זה — התייחסו להיבט הפדגוגי, לתיאום ההנהלתי ולמעגלים הרלוונטיים..."
+          class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"></textarea>
+
+        <div id="repeatWarning" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+          ⚠️ זוהתה חזרה על מהלך/פעולה קודם — אם תשלחו כך, מד ההסכמה של המעגלים הפעילים יירד ב־10 נקודות.
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span id="statusMessage" class="text-xs text-slate-600"></span>
+          <button id="submitTurnBtn" type="button"
+            class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 disabled:opacity-40 transition cursor-pointer">
+            שלח מהלך/פעולה לשלב
+          </button>
+        </div>
+
+        <!-- כרזת הכרעה בסיום -->
+        <div id="verdictBox" class="hidden rounded-2xl border p-4 space-y-1.5 mt-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span id="verdictLabel" class="text-base font-extrabold"></span>
+            <span id="verdictAvg" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/80"></span>
+          </div>
+          <p id="verdictSummary" class="text-sm"></p>
+        </div>
+      </div>
+
+      <!-- יומן שלבים -->
+      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+        <h2 class="text-base font-extrabold text-slate-900 mb-3">יומן שלבים והסתגלות</h2>
+        <div id="historyList" class="space-y-2.5 overflow-y-auto max-h-[380px] pr-1 text-sm">
+          <p class="text-slate-400 text-xs">עדיין לא הוזנו שלבים בחדר זה.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOTAL_ROOMS = 8;
+    const MAX_ROUNDS = 4;
+
+    const CASE_STORIES = [
+      {
+        id: 'story_1',
+        tag: 'סיפור 1 · יסודי צומח',
+        title: 'יסודי צומח — לאן נעלם הקפה של הבוקר?',
+        story: 'לפני שנתיים יעל הכירה בשם הפרטי כל ילד וכל מורה. היום, אחרי שבית הספר גדל ב-4 כיתות, המסדרון בבוקר מרגיש כמו תחנת רכבת. בחדר המורים החדש יושבים מורים ותיקים שמסתכלים בשעון ומורים חדשים שמחפשים כיסא פנוי. יעל תפסה את עצמה אומרת "בהצלחה" למורה חדשה בלי לזכור אם היא כבר עברה חפיפה — וחששה שהתרבות שחיברה אותם מתפוגגת.',
+        inactiveStakeholders: {
+          parents: 'האירוע מתמקד בקליטת מורים חדשים ובשימור התרבות הבית-ספרית הפנימית; ההורים אינם צד ישיר להחלטה.'
+        }
+      },
+      {
+        id: 'story_2',
+        tag: 'סיפור 2 · נשירה סמויה ושחיקה',
+        title: 'נשירה סמויה ושחיקה — הכיתה המתרוקנת של 13:30',
+        story: 'ב-8:10 הדלת עדיין נפתחת עם איחורים, ובשיעור השישי נשארים חצי מהתלמידים. אורי, מנהל החטיבה, עבר ליד חדר המורים ושמע משפט שלא שמע קודם: "אני כבר לא יודע אם אני מחנך או שוטר נוכחות". הצוות עייף, מרגיש שכל יוזמה חדשה היא עוד עול, והמערכת מחכה לפתרון שיחזיר את האנרגיה בלי להוסיף שעות.',
+        inactiveStakeholders: {}
+      },
+      {
+        id: 'story_3',
+        tag: 'סיפור 3 · מעורבות הורים',
+        title: 'מעורבות הורים — הודעה ב-22:14 בקבוצת ההורים',
+        story: 'בבית הספר הקהילתי של מיכל, ההורים תמיד היו שותפים — עד שהשקיפות הפכה לדרישה להיכנס לכל החלטה כיתתית. יו"ר הוועד שלחה בקשה לשנות את שיטת הלמידה הקיימת בקבוצות, ומיד אחריה עלתה הודעה של מחנכת: "אם יגידו לי עוד פעם איך לנהל שיחה בכתה, אני מפסיקה שיח עם וועד ההורים". מיכל עומדת בין קהילה שמבקשת שותפות לצוות שמגן על גבולות המקצוע.',
+        inactiveStakeholders: {}
+      },
+      {
+        id: 'story_4',
+        tag: 'סיפור 4 · AI בכיתות',
+        title: 'שילוב כלים דיגיטליים / AI — החיבור שבין שני עולמות',
+        story: 'בשכבה ט׳ מחנך אחד כבר בונה עם התלמידים תרגילי חשיבה בעזרת AI, ובכיתה ליד מורה אחר אוסר לפתוח מחשב מחשש להעתקות. בישיבת הפיקוח נאמר שהדגש השנה הוא על "למידה משמעותית", ובאותו ערב הורים שאלו בשיחה: "איך נדע שהילד שלנו יודע לחשוב לבד?". רון צריך להחליט מה מדיניות בית הספר בשימוש ב-AI בכיתות.',
+        inactiveStakeholders: {}
+      },
+      {
+        id: 'story_5',
+        tag: 'סיפור 5 · פערים חברתיים ורגשיים',
+        title: 'פערים חברתיים ורגשיים — הצלצול שלא מרגיע',
+        story: 'אחרי תקופה מטלטלת, ההפסקות הפכו לזירה של עימותים והפרעות משמעת בשיעורים. רכזת השכבה נכנסה למשרד של דנה עם דף אירועים ואמרה: "אנחנו צריכים גיבוי וקו ברור של ההנהלה". עשר דקות אחר כך צלצל הורה בכעס: "הילד שלי לא מרגיש שמכילים אותו, רק מענישים". דנה צריכה לבנות מענה שמחזיר סדר וגם אמון.',
+        inactiveStakeholders: {}
+      },
+      {
+        id: 'story_6',
+        tag: 'סיפור 6 · הערכת מורים',
+        title: 'הערכת מורים — השיחה שלא נאמרה בחדר המורים',
+        story: 'נועה המנהלת רצתה להפוך את הערכת המורים לכלי שמעודד יוזמות, למידה משותפת וגמישות — ולא רק תוצרים אחידים. בשיחת מסדרון מורה ותיקה לחשה: "הערכת מורים צריכה להינתן לקראת עלייה בדרגה. מה פתאום יוזמות עכשיו?", ומורה צעירה הוסיפה: "אני דווקא רוצה משוב אמיתי, לא טופס פעם בשנה". נועה מנסה לייצר שפה שמכבדת ניסיון ומעודדת תנועה.',
+        inactiveStakeholders: {
+          parents: 'הערכת מורים היא תהליך ניהולי-מקצועי פנימי בין ההנהלה לצוות המורים; ההורים אינם מעורבים בו.'
+        }
+      },
+      {
+        id: 'story_7',
+        tag: 'סיפור 7 · הערכה חלופית',
+        title: 'מעבר להערכה חלופית — הסכמה על הנייר, פחד במבחן המציאות',
+        story: 'כולם הרימו יד בישיבת הפתיחה בעד מעבר להערכה חלופית — עד שהגיע מועד ההגשה הראשון. פתאום עלו שאלות על ערעורים, עומס בדיקה אדיר, וחשש מתגובת הורים שרגילים לציון מספרי ברור. עמיר המנהל מבין שההתנגדות היא לא הייתה עקרונית, אבל מחבלת בתהליך.',
+        inactiveStakeholders: {}
+      }
+    ];
+
+    // חלוקה מאוזנת של 2 סיפורי מקרה לכל חדר (1-8):
+    // כל חדר משלב סיפור פנימי (1 או 6, ללא מעורבות הורים) עם סיפור שבו ההורים פעילים (2, 3, 4, 5, 7)
+    const ROOM_CASE_PAIRS = {
+      1: ['story_1', 'story_3'],
+      2: ['story_6', 'story_4'],
+      3: ['story_1', 'story_5'],
+      4: ['story_6', 'story_7'],
+      5: ['story_1', 'story_2'],
+      6: ['story_6', 'story_3'],
+      7: ['story_1', 'story_4'],
+      8: ['story_6', 'story_5']
+    };
+
+    const TEACHER_VOICES = [
+      'קול מקצועי: עומק למידה ורצף פדגוגי',
+      'קול מקצועי: אתיקה ושיפוט חינוכי בכיתה',
+      'קול מקצועי: התפתחות מקצועית וחדשנות אחראית',
+      'קול מקצועי: הכלה ורצף רגשי-לימודי'
+    ];
+
+    const CHARACTER_DEFS = [
+      {
+        id: 'teachers',
+        name: 'מורים',
+        role: 'פרספקטיבה מקצועית-חינוכית: עומק למידה, אתיקה, רצף פדגוגי ושיפוט מקצועי',
+        voiceLabel: TEACHER_VOICES[0],
+        accent: 'border-sky-300 bg-sky-50/60',
+        barColor: 'bg-sky-600',
+        defaultResponse: 'המורים בוחנים את השינוי מתוך אחריות פדגוגית: האם הוא מעמיק הבנה, שומר על רצף חינוכי ומאפשר שיפוט מקצועי אמיתי.',
+        defaultMissing: 'הצגת ההיגיון הפדגוגי, ערכי הלמידה ואופן השמירה על רצף מקצועי בכיתה.'
+      },
+      {
+        id: 'parents',
+        name: 'הורים',
+        role: 'קהילה: אמון, שקיפות, גבולות מעורבות וטובת הילד',
+        voiceLabel: 'קול בולט: שותפות ואמון הורי',
+        accent: 'border-amber-300 bg-amber-50/60',
+        barColor: 'bg-amber-600',
+        defaultResponse: 'ההורים מבקשים שותפות ואמון, אך מחפשים גבולות ברורים וביטחון שהילדים לא ייפגעו מניסויים.',
+        defaultMissing: 'מענה מפורש להורים: שקיפות, ערוץ עדכון וגבולות מעורבות ברורים.'
+      },
+      {
+        id: 'leadership',
+        name: 'צוות הנהלה',
+        role: 'סגנים, רכזים וייעוץ: רצף מערכתי, עומסים וישימות מול פיקוח',
+        voiceLabel: 'קול בולט: סנכרון וישימות',
+        accent: 'border-indigo-300 bg-indigo-50/60',
+        barColor: 'bg-indigo-600',
+        defaultResponse: 'צוות ההנהלה רואה את החשיבות האסטרטגית, אך בודק אם יש רצף, תיאום ומענה לפיקוח לאורך זמן.',
+        defaultMissing: 'מתווה פיילוט ישים, חלוקת תפקידים, מדד בדיקה ונקודת עצירה.'
+      }
+    ];
+
+    const STORY_TWISTS = {
+      story_1: {
+        2: {
+          title: 'גל קליטה של 3 מורים חדשים בתחילת החודש',
+          text: 'הצטרפו שלושה מורים חדשים ללא חפיפה מסודרת והם מבקשים חונכות מקצועית סביב השפה הפדגוגית. איך תתאימו את המהלך בלי לאבד את התרבות המשותפת?'
+        },
+        3: {
+          title: 'פיצול הפסקת הבוקר בין אגפים',
+          text: 'בעקבות הצפיפות במסדרונות הוחלט לפצל את ההפסקות, והמפגש היומי המשותף נעלם. איזה עוגן תרבותי-פדגוגי תוסיפו כדי לשמור על לכידות?'
+        }
+      },
+      story_2: {
+        2: {
+          title: 'שיא איחורים ביום גשום ושיבוש הסעות',
+          text: 'הסעות הבוקר התעכבו והשכבה נכנסה מפוצלת; מורים מבקשים לבטל את רישום הנוכחות המדויק. איך תעדכנו את המהלך כך שיישמר הרצף החינוכי?'
+        },
+        3: {
+          title: 'ירידה חדה בנוכחות דווקא בשיעורי הבחירה והתגבור',
+          text: 'נתוני אמצע החודש מראים שגם אחרי שיח ראשוני, השיעורים האחרונים מתרוקנים. מהו הצעד המסתגל שיעורר מחדש משמעות למידתית?'
+        }
+      },
+      story_3: {
+        2: {
+          title: 'דרישה לפרסם פרוטוקולים והודעות מווטסאפ',
+          text: 'ועד ההורים מבקש לפרסם סיכומים מלאים של שיחות כיתתיות בקבוצת ההורים, והמחנכות מאיימות להפסיק את השיח. איך תגדירו מחדש את גבולות השקיפות המקצועית?'
+        },
+        3: {
+          title: 'דרישה לנציגות הורים קבועה בישיבות פדגוגיות',
+          text: 'הורים מבקשים לשבת בישיבות הצוות שמחליטות על שיטות הלמידה בקבוצות. איזה מנגנון שותפות תציעו ששומר על עצמאות השיפוט הפדגוגי?'
+        }
+      },
+      story_4: {
+        2: {
+          title: 'מקרה ראשון של הגשת עבודה שנוצרה ב-AI בשכבה ט׳',
+          text: 'הורים דורשים אכיפה מיידית ואיסור גורף, בעוד המחנך המוביל טוען שזו הזדמנות ללמד אתיקה וביקורתיות. איך תעדכנו את המדיניות תוך כדי תנועה?'
+        },
+        3: {
+          title: 'הנחיית פיקוח חדשה להצגת תהליך חשיבה ולא תוצר',
+          text: 'הפיקוח מבקש לראות ראיות לתהליך הלמידה של התלמידים כבר החודש. איזה כלי פדגוגי פשוט תאמצו שיתאים גם למורים החששנים?'
+        }
+      },
+      story_5: {
+        2: {
+          title: 'שני עימותים חוזרים בהפסקה הגדולה ודרישה להשעיות',
+          text: 'צוות החינוך לוחץ על קו תגובה ברור ומיידי, בעוד ההורים מזהירים מפני דחייה והסלמה. איך תאזנו בין גבול חינוכי להכלה?'
+        },
+        3: {
+          title: 'ביקורת הורים על "חוסר אחידות" בין מחנכים בתגובה לאירועים',
+          text: 'הורים מציגים צילומי מסך של תגובות שונות לאירועים דומים באותה שכבה. איזה עיקרון משותף תוסיפו כדי לחזק עקביות ואמון?'
+        }
+      },
+      story_6: {
+        2: {
+          title: 'סבב שיבוץ לדרגות ותחושת חוסר ודאות לקראת ועדות',
+          text: 'מורים ותיקים שואלים אם יוזמות חדשות יחליפו את הקריטריונים המוכרים לקידום. איך תפרידו בין הערכה התפתחותית להליך הדרגה?'
+        },
+        3: {
+          title: 'בקשה של מורים צעירים למשוב עמיתים מצולם',
+          text: 'חלק מהצוות מתלהב ממשוב מצולם וחלק חושש ממעקב שיפוטי. איזה תנאי אמון מקצועי תציבו כדי להמשיך?'
+        }
+      },
+      story_7: {
+        2: {
+          title: 'גל פניות הורים המבקשים "תרגום לציון מספרי" לפני אסיפה',
+          text: 'הורים מתקשים לקרוא את ההערכה החלופית ומבקשים מספר אחד ברור. איך תגשרו בין שפה איכותנית-פדגוגית לצורך בבהירות?'
+        },
+        3: {
+          title: 'צוואר בקבוק בבדיקת תוצרים שבועיים אצל מורי המקצוע',
+          text: 'המורים מדווחים שהבדיקה החלופית פוגעת בעומק המשוב לתלמיד. איזה מיקוד מחודש תבצעו כדי לשמור על איכות ההערכה?'
+        }
+      }
+    };
+
+    const PEDAGOGICAL_PRAISE_LINES = [
+      'המענה הפדגוגי מבוסס ומכבד את שיקול הדעת של הצוות — נשמרת איכות ההוראה והמשמעות לתלמידים.',
+      'המהלך מחבר היטב בין ערכים חינוכיים לבין יישום כיתתי אחראי, ומייצר בסיס מקצועי אמין.',
+      'יש כאן עומק פדגוגי ברור שמגן על הרצף הלימודי ומאפשר למורים להוביל מתוך אחריות.'
+    ];
+
+    const PEDAGOGICAL_NEXT_STEPS = [
+      'מה יחזק את היישום בשטח: לקבוע נקודת בדיקה קצרה של איכות הלמידה לאחר שבועיים.',
+      'מה יחזק את היישום בשטח: לשתף דוגמה כיתתית אחת מכל שכבה בישיבת הצוות הבאה.',
+      'מה יחזק את היישום בשטח: להגדיר מראש איך מתעדים תובנות פדגוגיות בלי להכביד.'
+    ];
+
+    function getTwistForCase(caseId, round) {
+      const byCase = STORY_TWISTS[caseId];
+      if (!byCase) return null;
+      return byCase[round] || null;
+    }
+
+    function getCaseById(id) {
+      return CASE_STORIES.find(c => c.id === id) || CASE_STORIES[0];
+    }
+
+    function isStakeholderInactive(caseId, stakeholderId) {
+      const story = getCaseById(caseId);
+      return Boolean(story.inactiveStakeholders && story.inactiveStakeholders[stakeholderId]);
+    }
+
+    function getInactiveReason(caseId, stakeholderId) {
+      const story = getCaseById(caseId);
+      return (story.inactiveStakeholders && story.inactiveStakeholders[stakeholderId]) || '';
+    }
+
+    let activeRoom = 1;
+    let isSubmitting = false;
+
+    function createFreshRoomState(roomNumber) {
+      const pairIds = ROOM_CASE_PAIRS[roomNumber] || ['story_1', 'story_2'];
+      return {
+        room: roomNumber,
+        availableCaseIds: pairIds,
+        selectedCaseId: pairIds[0],
+        chosenChange: '',
+        round: 1,
+        finished: false,
+        verdict: null,
+        twistJustEntered: false,
+        characters: CHARACTER_DEFS.map(c => ({
+          ...c,
+          agreement: 20,
+          response: c.defaultResponse,
+          missing: c.defaultMissing
+        })),
+        history: []
+      };
+    }
+
+    const roomsState = {};
+    for (let i = 1; i <= TOTAL_ROOMS; i++) {
+      roomsState[i] = createFreshRoomState(i);
+    }
+
+    function normalizeText(str) {
+      return (str || '')
+        .toLowerCase()
+        .replace(/[^\u0590-\u05FFa-z0-9\s]/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function isRepeatedArgument(history, newArg) {
+      const normNew = normalizeText(newArg);
+      if (!normNew) return false;
+      const newTokens = new Set(normNew.split(' ').filter(t => t.length > 2));
+      if (newTokens.size === 0) return false;
+
+      return history.some(item => {
+        const normPrev = normalizeText(item.argument);
+        if (normPrev === normNew) return true;
+        const prevTokens = new Set(normPrev.split(' ').filter(t => t.length > 2));
+        if (prevTokens.size === 0) return false;
+        let overlap = 0;
+        newTokens.forEach(t => { if (prevTokens.has(t)) overlap++; });
+        return (overlap / Math.max(newTokens.size, prevTokens.size)) >= 0.72;
+      });
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function analyzeCoverage(argument, state) {
+      const text = normalizeText(argument);
+      const wordCount = text ? text.split(' ').length : 0;
+      const isSubstantive = wordCount >= 12 || text.length >= 75;
+
+      const hitsTeachers = /פדגוג|למידה|הוראה|עומק|אתיק|שיפוט|משוב|רצף|מורה|מורים|מחנכ|הכלה|חשיבה|תרגיל|עמית|חונכ|יוזמ|דרג|הערכ/.test(text);
+      const hitsParents = /(?:^|\s)(?:הורים|הורה|ועד|קהילה|משפחה|מכתבים|אסיפה)(?=\s|$)|שקיפות|שיתוף|שיח עם הורים|אמון|מעורבות|נציג|הסבר|הזמנ|עדכון|וואטסאפ|ווטסאפ|פרוטוקול|ציון/.test(text);
+      const hitsLeadership = /הנהל|רכז|סגן|יועצ|פיקוח|מדד|בקרה|בדיקה|פיילוט|ניסוי|תוכנית|נהל|פרוטוקול|סנכרון|תיאום|עצירה|אחידות|לוח זמנ|משאב/.test(text);
+
+      const activeTwist = getTwistForCase(state.selectedCaseId, state.round);
+      const twistTokens = activeTwist
+        ? normalizeText(`${activeTwist.title} ${activeTwist.text}`).split(' ').filter(w => w.length >= 4)
+        : [];
+      const twistOverlap = twistTokens.filter(w => text.includes(w)).length;
+      const addressesTwist = !activeTwist || hitsTeachers || hitsParents || hitsLeadership || twistOverlap >= 1;
+
+      return { isSubstantive, hitsTeachers, hitsParents, hitsLeadership, addressesTwist, activeTwist };
+    }
+
+    function getActiveCharacters(state) {
+      return state.characters.filter(ch => !isStakeholderInactive(state.selectedCaseId, ch.id));
+    }
+
+    function runSimulationTurn(state, argument, repeated) {
+      const selectedCase = getCaseById(state.selectedCaseId);
+      const changeText = (state.chosenChange || '').trim() || 'השינוי שבחרה הקבוצה';
+      const cov = analyzeCoverage(argument, state);
+
+      let dTeachers = 0;
+      let dParents = 0;
+      let dLeadership = 0;
+
+      if (repeated) {
+        dTeachers = -10;
+        dParents = -10;
+        dLeadership = -10;
+      } else {
+        if (cov.hitsTeachers && cov.isSubstantive) dTeachers = 17;
+        else if (cov.hitsTeachers) dTeachers = 12;
+        else if (cov.isSubstantive) dTeachers = 7;
+        else dTeachers = 0;
+
+        if (cov.hitsParents && cov.isSubstantive) {
+          dParents = 18;
+        } else if (cov.hitsParents) {
+          dParents = 12;
+        } else {
+          const noParentPenalties = { 1: -6, 2: -10, 3: -12, 4: -14 };
+          dParents = noParentPenalties[state.round] ?? -14;
+        }
+
+        if (cov.hitsLeadership && cov.isSubstantive) dLeadership = 17;
+        else if (cov.hitsLeadership) dLeadership = 12;
+        else if (cov.isSubstantive) dLeadership = 5;
+        else dLeadership = -2;
+
+        if (cov.activeTwist && !cov.addressesTwist) {
+          dTeachers -= 4;
+          dParents = cov.hitsParents ? (dParents - 4) : Math.min(dParents, -10);
+          dLeadership -= 5;
+        }
+      }
+
+      const nextChars = state.characters.map((ch, idx) => {
+        const inactive = isStakeholderInactive(state.selectedCaseId, ch.id);
+        if (inactive) {
+          return {
+            ...ch,
+            response: getInactiveReason(state.selectedCaseId, ch.id),
+            missing: 'ללא מעורבות ישירה בסיפור מקרה זה.'
+          };
+        }
+
+        let delta = ch.id === 'teachers' ? dTeachers : (ch.id === 'parents' ? dParents : dLeadership);
+        if (ch.id === 'parents' && !repeated && !cov.hitsParents && delta > 0) {
+          delta = -6;
+        }
+        const nextAgreement = clamp(ch.agreement + delta, 0, 100);
+        const deltaStr = delta >= 0 ? `+${delta}` : `${delta}`;
+
+        let response = '';
+        let missing = '';
+        let voiceLabel = ch.voiceLabel;
+
+        if (ch.id === 'teachers') {
+          voiceLabel = TEACHER_VOICES[(state.round - 1 + idx) % TEACHER_VOICES.length];
+          if (repeated) {
+            response = `חזרה על מהלך קודם (${deltaStr}) — הצוות מבקש חידוד מקצועי חדש מול "${selectedCase.tag}".`;
+            missing = 'מהלך חדש שמגיב לאירוע הנוכחי ולא חוזר על ניסוח קודם.';
+          } else if (cov.hitsTeachers || cov.isSubstantive) {
+            response = PEDAGOGICAL_PRAISE_LINES[(state.round + state.history.length) % PEDAGOGICAL_PRAISE_LINES.length];
+            missing = nextAgreement >= 60
+              ? PEDAGOGICAL_NEXT_STEPS[(state.round + state.history.length) % PEDAGOGICAL_NEXT_STEPS.length]
+              : 'לחדד כיצד נשמר הרצף המקצועי מול האתגר הבא בשטח.';
+          } else {
+            response = `המהלך (${deltaStr}) מתמקד בעיקר בהיבטים חיצוניים לשינוי "${changeText}" — חסרה אמירה פדגוגית מפורשת.`;
+            missing = 'לציין מהו הערך הלימודי או האתי המרכזי שנשמר בכיתה.';
+          }
+        } else if (ch.id === 'parents') {
+          if (repeated) {
+            response = `חזרה על מהלך קודם (${deltaStr}) — ההורים לא רואים התקדמות חדשה בשיח.`;
+            missing = 'מענה קונקרטי לשקיפות, לעדכון או לגבולות המעורבות.';
+          } else if (cov.hitsParents) {
+            response = `התייחסות ישירה להורים (${deltaStr}) מחזקת את האמון סביב "${changeText}" ומבהירה את גבולות השותפות.`;
+            missing = nextAgreement >= 60
+              ? 'לקבוע מועד קצר לשיתוף משוב ראשון לאחר תחילת ההטמעה.'
+              : 'לפרט ערוץ עדכון אחד ברור ומה נשאר באחריות הצוות.';
+          } else {
+            response = `המהלך התעלם מהורים ומהקהילה (${deltaStr}) — חוסר ההתייחסות מגביר חשש, אי-ודאות וריחוק מול בית הספר.`;
+            missing = 'לכלול צעד הורי קונקרטי: עדכון שקוף, שיח/אסיפה או גבולות מעורבות מוגדרים.';
+          }
+        } else {
+          if (repeated) {
+            response = `חזרה על מהלך קודם (${deltaStr}) — צוות ההנהלה מתקשה לזהות התקדמות תפעולית.`;
+            missing = 'הגדרת תנאי בדיקה או חלוקת אחריות עדכנית.';
+          } else if (cov.hitsLeadership || cov.isSubstantive) {
+            response = `המהלך (${deltaStr}) מסייע לצוות ההנהלה לחבר את "${changeText}" לרצף המערכתי ולפיקוח.`;
+            missing = nextAgreement >= 60
+              ? 'לתעד במשפט אחד את מדד ההצלחה לסוף שלב הניסיון.'
+              : 'להגדיר מי מוביל את הבדיקה השבועית ומהי נקודת העצירה.';
+          } else {
+            response = `המהלך (${deltaStr}) עדיין כללי מדי מבחינת תיאום, תפקידים או עמידה מול פיקוח.`;
+            missing = 'לציין מסגרת זמן, אחריות תפעולית ומדד מעקב פשוט.';
+          }
+        }
+
+        return { ...ch, voiceLabel, agreement: nextAgreement, response, missing };
+      });
+
+      const activeList = nextChars.filter(ch => !isStakeholderInactive(state.selectedCaseId, ch.id));
+      const coveredList = [
+        cov.hitsTeachers ? 'מורים' : null,
+        (!isStakeholderInactive(state.selectedCaseId, 'parents') && cov.hitsParents) ? 'הורים' : null,
+        cov.hitsLeadership ? 'הנהלה' : null
+      ].filter(Boolean);
+
+      const missingList = [
+        !cov.hitsTeachers ? 'מורים' : null,
+        (!isStakeholderInactive(state.selectedCaseId, 'parents') && !cov.hitsParents) ? 'הורים' : null,
+        !cov.hitsLeadership ? 'הנהלה' : null
+      ].filter(Boolean);
+
+      const coverageNote = repeated
+        ? `קנס חזרה (-10 למעגלים הפעילים: ${activeList.map(c => c.name).join(', ')})`
+        : `זוהה מענה: ${coveredList.length ? coveredList.join(', ') : 'כללי'} · חסר מענה מפורש: ${missingList.length ? missingList.join(', ') : 'אין'}`;
+
+      return { characters: nextChars, coverageNote };
+    }
+
+    function computeVerdict(state) {
+      const activeChars = getActiveCharacters(state);
+      const avg = Math.round(activeChars.reduce((sum, c) => sum + c.agreement, 0) / activeChars.length);
+      const allAtLeast60 = activeChars.every(c => c.agreement >= 60);
+
+      if (allAtLeast60 || avg >= 65) {
+        return {
+          status: 'approved',
+          label: 'הכרעה: אישור פיילוט',
+          avg,
+          boxClass: 'border-emerald-300 bg-emerald-50 text-emerald-950',
+          summary: 'הקבוצה בנתה הסכמה רחבה בקרב המעגלים הרלוונטיים, הגיבה לאירועים המתפרצים והגיעה למוכנות לפיילוט.'
+        };
+      }
+      if (avg >= 45) {
+        return {
+          status: 'conditional',
+          label: 'הכרעה: פיילוט מותנה',
+          avg,
+          boxClass: 'border-amber-300 bg-amber-50 text-amber-950',
+          summary: 'נבנתה תמיכה חלקית. כדאי להשלים במליאה את המענים שעדיין חסרים להסכמה לפני יציאה לדרך.'
+        };
+      }
+      return {
+        status: 'rejected',
+        label: 'הכרעה: דחייה / דחיית הטמעה',
+        avg,
+        boxClass: 'border-rose-300 bg-rose-50 text-rose-950',
+        summary: 'מד ההסכמה נותר נמוך. במליאה כדאי לבחון אילו מעגלים פעילים לא קיבלו מענה מספק או איפה חזרו על מהלכים.'
+      };
+    }
+
+    function render() {
+      const state = roomsState[activeRoom];
+
+      // חדרים 1-8
+      const roomButtonsEl = document.getElementById('roomButtons');
+      roomButtonsEl.innerHTML = '';
+      for (let i = 1; i <= TOTAL_ROOMS; i++) {
+        const st = roomsState[i];
+        const isActive = i === activeRoom;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center justify-between ${
+          isActive
+            ? 'bg-slate-900 text-white border-slate-900'
+            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+        }`;
+        btn.innerHTML = `<span>חדר ${i}</span><span class="opacity-75">${st.finished ? '✓' : `ש${st.round}`}</span>`;
+        btn.addEventListener('click', () => {
+          activeRoom = i;
+          render();
+        });
+        roomButtonsEl.appendChild(btn);
+      }
+
+      // 2 סיפורי מקרה לבחירה
+      const caseChoicesEl = document.getElementById('caseChoices');
+      caseChoicesEl.innerHTML = '';
+      const pairIds = state.availableCaseIds || ROOM_CASE_PAIRS[activeRoom];
+      document.getElementById('roomCaseHint').textContent = `חדר ${activeRoom} · בחרו סיפור אחד מתוך 2`;
+
+      pairIds.forEach(caseId => {
+        const c = getCaseById(caseId);
+        const isSelected = state.selectedCaseId === c.id;
+        const noParentsBadge = c.inactiveStakeholders && c.inactiveStakeholders.parents
+          ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">הורים: ללא מעורבות</span>'
+          : '';
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.disabled = state.history.length > 0;
+        card.className = `text-right rounded-xl border p-3 transition space-y-1 ${
+          isSelected
+            ? 'border-slate-900 bg-slate-900/5 ring-2 ring-slate-900/15'
+            : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+        } ${state.history.length > 0 ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-extrabold text-slate-600">${c.tag}</span>
+              ${noParentsBadge}
+            </div>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+              isSelected ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200'
+            }">${isSelected ? 'נבחר' : 'בחר סיפור'}</span>
+          </div>
+          <div class="text-xs sm:text-sm font-extrabold text-slate-900">${c.title}</div>
+          <p class="text-xs text-slate-700 leading-relaxed">${c.story}</p>
+        `;
+        card.addEventListener('click', () => {
+          if (state.history.length > 0) return;
+          state.selectedCaseId = c.id;
+          render();
+        });
+        caseChoicesEl.appendChild(card);
+      });
+
+      const changeInput = document.getElementById('chosenChangeInput');
+      if (document.activeElement !== changeInput) {
+        changeInput.value = state.chosenChange;
+      }
+
+      // מחוון 4 שלבים
+      const stepperEl = document.getElementById('roundStepper');
+      stepperEl.innerHTML = '';
+      for (let r = 1; r <= MAX_ROUNDS; r++) {
+        const done = r < state.round || state.finished;
+        const current = r === state.round && !state.finished;
+        const pill = document.createElement('span');
+        pill.className = `text-xs font-bold px-3 py-1 rounded-full border ${
+          current
+            ? 'bg-slate-900 text-white border-slate-900'
+            : done
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : 'bg-slate-50 text-slate-500 border-slate-200'
+        }`;
+        pill.textContent = `שלב ${r}`;
+        stepperEl.appendChild(pill);
+      }
+
+      // כרטיסי דמויות
+      const grid = document.getElementById('charactersGrid');
+      grid.innerHTML = '';
+      state.characters.forEach(ch => {
+        const inactive = isStakeholderInactive(state.selectedCaseId, ch.id);
+        const inactiveReason = getInactiveReason(state.selectedCaseId, ch.id);
+
+        if (inactive) {
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/90 p-4 flex flex-col justify-between gap-3 opacity-85';
+          card.innerHTML = `
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-slate-700 text-base">${ch.name}</h3>
+                  <p class="text-xs text-slate-500">${ch.role}</p>
+                </div>
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 shrink-0">
+                  ללא מעורבות
+                </span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                <div class="h-full bg-slate-400 w-0"></div>
+              </div>
+              <p class="text-sm text-slate-600 leading-relaxed pt-1">${inactiveReason}</p>
+            </div>
+            <div class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-500">
+              מוחרג מחישוב היעד, מקנסות ומסיכום המדדים בסיפור זה.
+            </div>
+          `;
+          grid.appendChild(card);
+          return;
+        }
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border-2 ${ch.accent} bg-white p-4 shadow-sm flex flex-col justify-between gap-3`;
+        card.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-slate-900 text-base">${ch.name}</h3>
+                <p class="text-xs text-slate-600">${ch.role}</p>
+                <span class="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 border border-slate-200 text-slate-700">${ch.voiceLabel}</span>
+              </div>
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-900 text-white shrink-0">
+                מד הסכמה: ${ch.agreement}
+              </span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+              <div class="h-full ${ch.barColor} transition-all duration-500" style="width: ${ch.agreement}%"></div>
+            </div>
+            <p class="text-sm text-slate-800 leading-relaxed pt-1">"${ch.response}"</p>
+          </div>
+          <div class="text-xs bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-slate-700">
+            <span class="font-bold">מה עוד חסר להסכמה:</span> ${ch.missing}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // באנר אירוע מתפרץ (בין הדמויות לבין מהלך/פעולה)
+      const twistBanner = document.getElementById('twistBanner');
+      const activeTwist = !state.finished ? getTwistForCase(state.selectedCaseId, state.round) : null;
+      if (activeTwist) {
+        twistBanner.classList.remove('hidden');
+        document.getElementById('twistTitle').textContent = `שלב ${state.round} — ${activeTwist.title}`;
+        document.getElementById('twistText').textContent = activeTwist.text;
+        twistBanner.classList.remove('twist-highlight');
+        if (state.twistJustEntered) {
+          void twistBanner.offsetWidth;
+          twistBanner.classList.add('twist-highlight');
+          state.twistJustEntered = false;
+        }
+      } else {
+        twistBanner.classList.add('hidden');
+      }
+
+      // תווית שלב וכפתור שליחה
+      document.getElementById('roundCounterLabel').textContent = state.finished
+        ? 'המשחק הסתיים'
+        : `שלב ${state.round} מתוך ${MAX_ROUNDS}`;
+
+      const submitBtn = document.getElementById('submitTurnBtn');
+      submitBtn.disabled = state.finished || isSubmitting;
+      submitBtn.textContent = isSubmitting ? 'מעבד תגובה...' : `שלח מהלך/פעולה לשלב ${state.round}`;
+
+      // הכרעה בסיום
+      const verdictBox = document.getElementById('verdictBox');
+      if (state.finished && state.verdict) {
+        verdictBox.className = `rounded-2xl border p-4 space-y-1.5 mt-2 ${state.verdict.boxClass}`;
+        verdictBox.classList.remove('hidden');
+        document.getElementById('verdictLabel').textContent = state.verdict.label;
+        document.getElementById('verdictAvg').textContent = `ממוצע מד הסכמה (פעילים): ${state.verdict.avg}/100`;
+        document.getElementById('verdictSummary').textContent = state.verdict.summary;
+      } else {
+        verdictBox.classList.add('hidden');
+      }
+
+      // יומן שלבים
+      const historyList = document.getElementById('historyList');
+      if (state.history.length === 0) {
+        historyList.innerHTML = '<p class="text-slate-400 text-xs">עדיין לא הוזנו שלבים בחדר זה.</p>';
+      } else {
+        historyList.innerHTML = state.history.map(item => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
+            <div class="flex items-center justify-between text-xs gap-2 flex-wrap">
+              <span class="font-extrabold text-slate-900">שלב ${item.round}</span>
+              <span class="text-slate-600">ממוצע הסכמה (פעילים): ${item.avgAfter} ${item.repeated ? '· ⚠️ חזרה (-10)' : ''}</span>
+            </div>
+            <p class="text-xs text-slate-800">${item.argument}</p>
+            <p class="text-[11px] text-slate-500">${item.coverageNote}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    document.getElementById('chosenChangeInput').addEventListener('input', (e) => {
+      roomsState[activeRoom].chosenChange = e.target.value;
+    });
+
+    document.getElementById('argumentInput').addEventListener('input', (e) => {
+      const state = roomsState[activeRoom];
+      const repeated = isRepeatedArgument(state.history, e.target.value);
+      document.getElementById('repeatWarning').classList.toggle('hidden', !repeated);
+    });
+
+    document.getElementById('submitTurnBtn').addEventListener('click', () => {
+      const state = roomsState[activeRoom];
+      if (state.finished || isSubmitting) return;
+
+      const argInput = document.getElementById('argumentInput');
+      const argument = argInput.value.trim();
+      const statusEl = document.getElementById('statusMessage');
+
+      if (!argument) {
+        statusEl.textContent = 'נא להזין מהלך/פעולה לפני השליחה.';
+        return;
+      }
+
+      isSubmitting = true;
+      const repeated = isRepeatedArgument(state.history, argument);
+      const result = runSimulationTurn(state, argument, repeated);
+
+      state.characters = result.characters;
+      const activeChars = getActiveCharacters(state);
+      const avgAfter = Math.round(activeChars.reduce((s, c) => s + c.agreement, 0) / activeChars.length);
+
+      state.history.push({
+        round: state.round,
+        argument,
+        repeated,
+        avgAfter,
+        coverageNote: result.coverageNote
+      });
+
+      const allAtLeast60 = activeChars.every(c => c.agreement >= 60);
+      if (allAtLeast60 || state.round >= MAX_ROUNDS) {
+        state.finished = true;
+        state.verdict = computeVerdict(state);
+        statusEl.textContent = result.coverageNote;
+      } else {
+        state.round += 1;
+        state.twistJustEntered = Boolean(getTwistForCase(state.selectedCaseId, state.round));
+        statusEl.textContent = result.coverageNote;
+      }
+
+      argInput.value = '';
+      document.getElementById('repeatWarning').classList.add('hidden');
+      isSubmitting = false;
+      render();
+
+      if (state.twistJustEntered) {
+        const banner = document.getElementById('twistBanner');
+        banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    document.getElementById('resetRoomBtn').addEventListener('click', () => {
+      roomsState[activeRoom] = createFreshRoomState(activeRoom);
+      document.getElementById('argumentInput').value = '';
+      document.getElementById('repeatWarning').classList.add('hidden');
+      document.getElementById('statusMessage').textContent = 'החדר אופס.';
+      render();
+    });
+
+    document.getElementById('copySummaryBtn').addEventListener('click', async () => {
+      const state = roomsState[activeRoom];
+      const selectedCase = getCaseById(state.selectedCaseId);
+      const verdict = state.verdict || computeVerdict(state);
+      const meterSummary = state.characters.map(ch => {
+        if (isStakeholderInactive(state.selectedCaseId, ch.id)) {
+          return `${ch.name}: ללא מעורבות`;
+        }
+        return `${ch.name} ${ch.agreement}`;
+      }).join(' | ');
+
+      const missingSummary = state.characters
+        .filter(ch => !isStakeholderInactive(state.selectedCaseId, ch.id))
+        .map(ch => `${ch.name}: ${ch.missing}`)
+        .join(' | ');
+
+      const lines = [
+        `סיכום חדר ${state.room} — סימולציה לשיפור מתמיד`,
+        `סיפור מקרה: ${selectedCase.title}`,
+        `השינוי הבית-ספרי שנבחר: ${(state.chosenChange || '').trim() || 'לא הוזן'}`,
+        `שלבים שהושלמו: ${state.history.length}/${MAX_ROUNDS}`,
+        `${verdict.label} (ממוצע מד הסכמה פעילים: ${verdict.avg}/100)`,
+        `מד הסכמה סופי: ${meterSummary}`,
+        `מה עוד חסר להסכמה — ${missingSummary}`,
+        verdict.summary
+      ];
+      const text = lines.join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById('statusMessage').textContent = 'הסיכום הועתק ללוח להצגה במליאה.';
+      } catch {
+        document.getElementById('statusMessage').textContent = 'לא ניתן להעתיק אוטומטית בדפדפן זה.';
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
