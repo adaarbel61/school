@@ -21,7 +21,7 @@
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
   <div class="max-w-7xl mx-auto px-4 py-6 space-y-5">
-    <!-- כותרת עליונה (ללא שורת משנה) -->
+    <!-- כותרת עליונה ללא שורת משנה -->
     <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div>
         <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bg-slate-900 text-white px-3 py-1 rounded-full mb-2">
@@ -66,7 +66,7 @@
         <div class="flex items-center gap-2">
           <button id="copySummaryBtn" type="button"
             class="text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 transition cursor-pointer">
-            העתק סיכום למליאה
+            העתקת סיכום למליאה
           </button>
           <button id="resetRoomBtn" type="button"
             class="text-xs font-bold px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 transition cursor-pointer">
@@ -102,7 +102,7 @@
         </div>
 
         <p class="text-xs text-slate-600 leading-relaxed">
-          כלל ברזל: <strong>אסור לחזור על מהלך/פעולה שכבר הושמע</strong> (חזרה מפחיתה את מד ההסכמה של המעגלים הפעילים ב־10 נקודות). מד ההסכמה מגיב לתוכן בפועל ומתעלם ממעגלים שסומנו כ„ללא מעורבות”. יעד להצלחה: מד הסכמה 60 ומעלה.
+          כלל ברזל: <strong>אסור לחזור על מהלך/פעולה שכבר הושמע</strong> (חזרה מפחיתה את מד ההסכמה של המעגלים הפעילים ב־10 נקודות). הסימולציה כוללת בדיוק <strong>4 שלבים (1–4)</strong>. יעד להצלחה: מד הסכמה 60 ומעלה בקרב המעגלים הפעילים.
         </p>
 
         <textarea id="argumentInput" rows="4" placeholder="נסחו את המהלך או הפעולה של הקבוצה לשלב זה — התייחסו להיבט הפדגוגי, לתיאום ההנהלתי ולמעגלים הרלוונטיים..."
@@ -120,7 +120,7 @@
           </button>
         </div>
 
-        <!-- כרזת הכרעה בסיום -->
+        <!-- כרזת הכרעה בסיום שלב 4 -->
         <div id="verdictBox" class="hidden rounded-2xl border p-4 space-y-1.5 mt-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span id="verdictLabel" class="text-base font-extrabold"></span>
@@ -158,21 +158,21 @@
         id: 'story_2',
         tag: 'סיפור 2 · נשירה סמויה ושחיקה',
         title: 'נשירה סמויה ושחיקה — הכיתה המתרוקנת של 13:30',
-        story: 'ב-8:10 הדלת עדיין נפתחת עם איחורים, ובשיעור השישי נשארים חצי מהתלמידים. אורי, מנהל החטיבה, עבר ליד חדר המורים ושמע משפט שלא שמע קודם: "אני כבר לא יודע אם אני מחנך או שוטר נוכחות". הצוות עייף, מרגיש שכל יוזמה חדשה היא עוד עול, והמערכת מחכה לפתרון שיחזיר את האנרגיה בלי להוסיף שעות.',
+        story: 'ב-8:10 הדלת עדין נפתחת עם איחורים, ובשיעור השישי נשארים חצי מהתלמידים. אורי, מנהל החטיבה, עבר ליד חדר המורים ושמע משפט שלא שמע קודם: "אני כבר לא יודע אם אני מחנך או שוטר נוכחות". הצוות עייף, מרגיש שכל יוזמה חדשה היא עוד עול, והמערכת מחכה לפתרון שיחזיר את האנרגיה בלי להוסיף שעות.',
         inactiveStakeholders: {}
       },
       {
         id: 'story_3',
         tag: 'סיפור 3 · מעורבות הורים',
         title: 'מעורבות הורים — הודעה ב-22:14 בקבוצת ההורים',
-        story: 'בבית הספר הקהילתי של מיכל, ההורים תמיד היו שותפים — עד שהשקיפות הפכה לדרישה להיכנס לכל החלטה כיתתית. יו"ר הוועד שלחה בקשה לשנות את שיטת הלמידה הקיימת בקבוצות, ומיד אחריה עלתה הודעה של מחנכת: "אם יגידו לי עוד פעם איך לנהל שיחה בכתה, אני מפסיקה שיח עם וועד ההורים". מיכל עומדת בין קהילה שמבקשת שותפות לצוות שמגן על גבולות המקצוע.',
+        story: 'בבית הספר הקהילתי של מיכל, ההורים תמיד היו שותפים — עד שהשקיפות הפכה לדרישה להיכנס לכל החלטה כיתתית. יו"ר הוועד שלחה בקשה לשנות את שיטת הלמידה הקיימת בקבוצות, ומיד אחריה עלתה הודעה של מחנכת: "אם יגידו לי עוד פעם איך לנהל שיחה בכתה, אני מספיקה שיח עם וועד ההורים". מיכל עומדת בין קהילה שמבקשת שותפות לצוות שמגן על גבולות המקצוע.',
         inactiveStakeholders: {}
       },
       {
         id: 'story_4',
         tag: 'סיפור 4 · AI בכיתות',
         title: 'שילוב כלים דיגיטליים / AI — החיבור שבין שני עולמות',
-        story: 'בשכבה ט׳ מחנך אחד כבר בונה עם התלמידים תרגילי חשיבה בעזרת AI, ובכיתה ליד מורה אחר אוסר לפתוח מחשב מחשש להעתקות. בישיבת הפיקוח נאמר שהדגש השנה הוא על "למידה משמעותית", ובאותו ערב הורים שאלו בשיחה: "איך נדע שהילד שלנו יודע לחשוב לבד?". רון צריך להחליט מה מדיניות בית הספר בשימוש ב-AI בכיתות.',
+        story: 'בשכבה ט׳ מחנך אחד כבר בונה עם התלמידים תרגילי חשיבה בעזרת AI, ובכיתה ליד מורה אחר אוסר לפתוח מחשב מחשש להעתקות. בישיבת הפיקוח נאמר שהדגש השנה הוא על "למידה משמעותית", ובאותו ערב הורים שאלו בשיחה: "איך נדע שהילד שלנו יודע לחשוב לבד?". רון צריך להחליט מה מדיניות בית הספר בשימוש ב AI בכתות.',
         inactiveStakeholders: {}
       },
       {
@@ -200,8 +200,7 @@
       }
     ];
 
-    // חלוקה מאוזנת של 2 סיפורי מקרה לכל חדר (1-8):
-    // כל חדר משלב סיפור פנימי (1 או 6, ללא מעורבות הורים) עם סיפור שבו ההורים פעילים (2, 3, 4, 5, 7)
+    // חלוקה מאוזנת של 2 סיפורי מקרה לכל חדר (1-8)
     const ROOM_CASE_PAIRS = {
       1: ['story_1', 'story_3'],
       2: ['story_6', 'story_4'],
@@ -419,7 +418,7 @@
     function analyzeCoverage(argument, state) {
       const text = normalizeText(argument);
       const wordCount = text ? text.split(' ').length : 0;
-      const isSubstantive = wordCount >= 12 || text.length >= 75;
+      const isSubstantive = wordCount >= 10 || text.length >= 60;
 
       const hitsTeachers = /פדגוג|למידה|הוראה|עומק|אתיק|שיפוט|משוב|רצף|מורה|מורים|מחנכ|הכלה|חשיבה|תרגיל|עמית|חונכ|יוזמ|דרג|הערכ/.test(text);
       const hitsParents = /(?:^|\s)(?:הורים|הורה|ועד|קהילה|משפחה|מכתבים|אסיפה)(?=\s|$)|שקיפות|שיתוף|שיח עם הורים|אמון|מעורבות|נציג|הסבר|הזמנ|עדכון|וואטסאפ|ווטסאפ|פרוטוקול|ציון/.test(text);
@@ -671,7 +670,7 @@
       const stepperEl = document.getElementById('roundStepper');
       stepperEl.innerHTML = '';
       for (let r = 1; r <= MAX_ROUNDS; r++) {
-        const done = r < state.round || state.finished;
+        const done = state.history.some(h => h.round === r);
         const current = r === state.round && !state.finished;
         const pill = document.createElement('span');
         pill.className = `text-xs font-bold px-3 py-1 rounded-full border ${
@@ -762,16 +761,16 @@
         twistBanner.classList.add('hidden');
       }
 
-      // תווית שלב וכפתור שליחה
+      // תווית שלב וכפתור שליחה (4 שלבים מלאים: 1, 2, 3, 4)
       document.getElementById('roundCounterLabel').textContent = state.finished
-        ? 'המשחק הסתיים'
+        ? `המשחק הסתיים (${state.history.length}/${MAX_ROUNDS})`
         : `שלב ${state.round} מתוך ${MAX_ROUNDS}`;
 
       const submitBtn = document.getElementById('submitTurnBtn');
       submitBtn.disabled = state.finished || isSubmitting;
       submitBtn.textContent = isSubmitting ? 'מעבד תגובה...' : `שלח מהלך/פעולה לשלב ${state.round}`;
 
-      // הכרעה בסיום
+      // הכרעה בסיום שלב 4
       const verdictBox = document.getElementById('verdictBox');
       if (state.finished && state.verdict) {
         verdictBox.className = `rounded-2xl border p-4 space-y-1.5 mt-2 ${state.verdict.boxClass}`;
@@ -840,11 +839,11 @@
         coverageNote: result.coverageNote
       });
 
-      const allAtLeast60 = activeChars.every(c => c.agreement >= 60);
-      if (allAtLeast60 || state.round >= MAX_ROUNDS) {
+      // סיום קפדני רק לאחר השלמת שלב 4 (MAX_ROUNDS = 4)
+      if (state.round >= MAX_ROUNDS) {
         state.finished = true;
         state.verdict = computeVerdict(state);
-        statusEl.textContent = result.coverageNote;
+        statusEl.textContent = `${result.coverageNote} · הושלמו ${state.history.length}/${MAX_ROUNDS} שלבים.`;
       } else {
         state.round += 1;
         state.twistJustEntered = Boolean(getTwistForCase(state.selectedCaseId, state.round));
